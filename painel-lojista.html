@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Pro | Pede Aí</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --primary: #ee4d2d; --bg: #f8f9fa; --white: #ffffff; --text: #333; --success: #28a745; --comida: #ffc107; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); margin: 0; color: var(--text); }
+        
+        header { background: var(--white); padding: 15px 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        .perfil-area { display: flex; align-items: center; gap: 12px; }
+        .foto-perfil { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); background: #eee; }
+        .loja-info b { display: block; font-size: 16px; }
+        .loja-info span { font-size: 12px; color: #777; }
+
+        /* NOVO: Bloco de Contexto */
+        .bloco-contexto { background: white; margin: 15px auto 0; max-width: 800px; border-radius: 12px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: none; }
+        .titulo-contexto { font-size: 11px; font-weight: bold; color: #999; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+        .opcoes-contexto { display: flex; gap: 15px; }
+        .radio-contexto { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; font-weight: 600; color: #666; padding: 8px 12px; border-radius: 8px; transition: 0.2s; border: 1px solid transparent; }
+        .radio-contexto input { display: none; }
+        .radio-contexto.active { background: #fff5f2; color: var(--primary); border-color: #ffe4de; }
+        .radio-contexto.active i { color: var(--primary); }
+        .radio-contexto.active.comida { background: #fffbeb; color: #856404; border-color: #ffeeba; }
+
+        .nav-tabs { display: flex; background: white; border-bottom: 1px solid #ddd; position: sticky; top: 80px; z-index: 90; }
+        .tab-btn { flex: 1; padding: 15px; border: none; background: none; font-weight: bold; color: #666; cursor: pointer; transition: 0.3s; border-bottom: 3px solid transparent; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: #fff5f2; }
+
+        .container { max-width: 800px; margin: 20px auto; padding: 0 15px 50px; }
+        .secao-painel { display: none; animation: fadeIn 0.3s ease; }
+        .secao-painel.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card-admin { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { font-size: 13px; font-weight: bold; color: #555; display: block; margin-bottom: 5px; }
+        input, select, textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 14px; }
+        
+        .btn-post { background: var(--primary); color: white; border: none; padding: 15px; border-radius: 8px; width: 100%; font-weight: bold; font-size: 16px; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+        .btn-post:hover { background: #d73d1f; }
+        .btn-post:disabled { background: #ccc; cursor: not-allowed; }
+
+        .modo-compacto { 
+            background: #f0fff4; border: 2px dashed var(--success); padding: 15px; border-radius: 10px; cursor: pointer; 
+            display: flex; justify-content: space-between; align-items: center; transition: 0.2s;
+        }
+        .modo-compacto:hover { background: #e6ffed; }
+        .status-badge { background: var(--success); color: white; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+
+        .perfil-row { display: flex; gap: 20px; align-items: center; }
+        .upload-compact { position: relative; width: 80px; height: 80px; min-width: 80px; border: 2px dashed #ddd; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #fafafa; overflow: hidden; }
+        .upload-compact i { font-size: 20px; color: #999; }
+        .upload-compact input { position: absolute; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10; }
+        .preview-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; z-index: 1; display: none; }
+
+        .input-inline-btn { display: flex; gap: 8px; }
+        .btn-mini { width: auto; padding: 0 20px; margin-top: 0; white-space: nowrap; font-size: 13px; }
+
+        .grid-vitrine { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; }
+        .prod-card { background: white; border-radius: 10px; overflow: hidden; border: 1px solid #eee; position: relative; display: flex; flex-direction: column; }
+        .prod-img { width: 100%; aspect-ratio: 1/1; object-fit: cover; }
+        .prod-details { padding: 10px; flex-grow: 1; }
+        .prod-name { font-size: 14px; font-weight: 600; height: 38px; overflow: hidden; margin-bottom: 5px; }
+        .prod-price { color: var(--primary); font-weight: 800; font-size: 16px; }
+        
+        .btn-del { position: absolute; top: 5px; right: 5px; background: rgba(0,0,0,0.5); color: white; border: none; width: 25px; height: 25px; border-radius: 50%; cursor: pointer; }
+
+        .config-comida, .config-roupa { display: none; border-top: 1px dashed #ddd; margin-top: 15px; padding-top: 15px; }
+        .item-config { display: flex; gap: 5px; margin-bottom: 8px; }
+        .btn-add-config { background: #eee; border: none; padding: 5px 10px; border-radius: 5px; font-size: 12px; cursor: pointer; margin-bottom: 10px; }
+        
+        .aviso-plano { background: #fff3cd; color: #856404; padding: 10px; border-radius: 8px; font-size: 12px; margin-bottom: 15px; border: 1px solid #ffeeba; display: none; }
+
+        .tamanhos-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+        .tamanho-item { display: flex; align-items: center; gap: 5px; font-size: 14px; background: #f0f0f0; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+        .tamanho-item input { width: auto; }
+
+        .switch-container { display: flex; align-items: center; justify-content: space-between; background: #f1f3f5; padding: 12px; border-radius: 8px; margin-bottom: 15px; }
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider-switch { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
+        .slider-switch:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider-switch { background-color: #28a745; }
+        input:checked + .slider-switch:before { transform: translateX(20px); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="perfil-area">
+            <img src="https://via.placeholder.com/50" id="fotoLoja" class="foto-perfil">
+            <div class="loja-info">
+                <b id="nomeLojaHead">Minha Loja</b>
+                <span id="labelPlano">Plano: Carregando...</span>
+            </div>
+        </div>
+        <button id="btnSair" style="border:none; background:none; font-size:20px; color:#999; cursor:pointer;"><i class="fa-solid fa-right-from-bracket"></i></button>
+    </header>
+
+    <div class="bloco-contexto" id="seletorContexto">
+        <div class="titulo-contexto">Minha Loja</div>
+        <div class="opcoes-contexto">
+            <label class="radio-contexto active" id="labelCtxGeral">
+                <input type="radio" name="ctxLoja" value="Geral" checked onchange="trocarContexto('Geral')">
+                <i class="fa-solid fa-box"></i> Produtos Gerais
+            </label>
+            <label class="radio-contexto" id="labelCtxComida">
+                <input type="radio" name="ctxLoja" value="Comida" onchange="trocarContexto('Comida')">
+                <i class="fa-solid fa-hamburger"></i> Comida / Delivery
+            </label>
+        </div>
+    </div>
+
+    <nav class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('config')">
+            <i class="fa-solid fa-gear"></i> Configuração
+        </button>
+        <button class="tab-btn" onclick="switchTab('vitrine')">
+            <i class="fa-solid fa-store"></i> Minha Vitrine
+        </button>
+    </nav>
+
+    <div class="container">
+        
+        <div id="aba-config" class="secao-painel active">
+            <div id="msgAvisoAdmin" class="aviso-plano"></div>
+
+            <div class="card-admin">
+                <h3>🖼️ Perfil da Loja (<span id="txtContextoPerfil">Geral</span>)</h3>
+                <div class="perfil-row">
+                    <div class="upload-compact" id="dropZone">
+                        <div class="preview-overlay" id="previewPerfil"></div>
+                        <i class="fa-solid fa-camera"></i>
+                        <input type="file" id="inputFotoPerfil" accept="image/*">
+                    </div>
+                    
+                    <div style="flex-grow: 1;">
+                        <label>Nome da Loja</label>
+                        <div class="input-inline-btn">
+                            <input type="text" id="inputNomeLoja" placeholder="Nome da sua loja">
+                            <button id="btnSalvarNome" class="btn-post btn-mini">Salvar</button>
+                        </div>
+                        <span id="uploadStatus" style="font-size: 11px; color: #888; margin-top: 5px; display: block;">Toque na foto para mudar</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-admin" id="card-config-montar" style="border-left: 5px solid #28a745;">
+                <div class="switch-container">
+                    <div>
+                        <h3 style="margin:0;">🛠️ Função Montar Personalizado</h3>
+                        <p style="margin:5px 0 0; font-size:11px; color:#666;">Ative um botão global de montagem (Açaí, Burger, etc)</p>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="checkMontarGlobal" onchange="toggleMontarGlobalUI()">
+                        <span class="slider-switch"></span>
+                    </label>
+                </div>
+
+                <div id="resumo-montar-global" class="modo-compacto" style="display:none;" onclick="forcarAbrirMontar()">
+                    <div>
+                        <span class="status-badge">✔ Montar personalizado ATIVADO</span>
+                        <p style="margin:8px 0 0; font-size:13px; color:#2d5a27; font-weight:bold;">Toque aqui para editar / configurar</p>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color: #28a745;"></i>
+                </div>
+
+                <div id="form-montar-global" style="display:none;">
+                    <div class="form-group">
+                        <label>Título do Botão (Ex: Montar meu Açaí)</label>
+                        <input type="text" id="mTitulo" placeholder="Ex: Montar meu Lanche">
+                    </div>
+                    
+                    <label>Bases / Tamanhos (Obrigatório escolher uma)</label>
+                    <div id="lista-variacoes-global"></div>
+                    <button class="btn-add-config" onclick="addConfigRow('lista-variacoes-global')">+ Adicionar Opção</button>
+
+                    <label style="margin-top:10px;">Ingredientes / Adicionais</label>
+                    <div id="lista-adicionais-global"></div>
+                    <button class="btn-add-config" onclick="addConfigRow('lista-adicionais-global')">+ Adicionar Ingrediente</button>
+                    
+                    <button id="btn-salvar-montar" class="btn-post" style="background:#28a745;">SALVAR CONFIGURAÇÃO MONTAR</button>
+                </div>
+            </div>
+
+            <div class="card-admin">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                    <h3 style="margin:0;">🚀 Publicar Produto Pronto</h3>
+                    <span style="font-size:11px; background:#eee; padding:4px 8px; border-radius:20px;" id="contadorProd">...</span>
+                </div>
+                
+                <div id="restricaoCategoria" class="aviso-plano" style="display:block; margin-top:0; background:#e2e3e5; color:#383d41; border-color:#d6d8db;">
+                    Verificando permissões do plano...
+                </div>
+
+                <div class="form-group">
+                    <label>Nome do Produto</label>
+                    <input type="text" id="pNome" placeholder="Ex: Camiseta Branca">
+                </div>
+
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                    <div class="form-group">
+                        <label>Preço Base</label>
+                        <input type="text" id="pPreco" placeholder="0,00">
+                    </div>
+                    <div class="form-group">
+                        <label>Setor</label>
+                        <select id="pCategoria" onchange="toggleFormFields()">
+                            <option value="" disabled selected>Selecione...</option>
+                            <option value="Geral">🛒 Geral</option>
+                            <option value="Comida">🍔 Comida / Delivery</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group" id="groupTipoProduto">
+                    <label>Tipo de Produto</label>
+                    <select id="pTipo" onchange="toggleRoupaConfig()">
+                        <option value="" disabled selected>Selecione...</option>
+                        <option value="comum">📦 Produto Comum</option>
+                        <option value="roupa">👕 Roupa / Vestuário</option>
+                    </select>
+                </div>
+
+                <div id="area-roupa-config" class="config-roupa">
+                    <label>Tamanhos Disponíveis</label>
+                    <div class="tamanhos-grid">
+                        <label class="tamanho-item"><input type="checkbox" name="tam" value="P"> P</label>
+                        <label class="tamanho-item"><input type="checkbox" name="tam" value="M"> M</label>
+                        <label class="tamanho-item"><input type="checkbox" name="tam" value="G"> G</label>
+                        <label class="tamanho-item"><input type="checkbox" name="tam" value="GG"> GG</label>
+                        <label class="tamanho-item"><input type="checkbox" name="tam" value="EG"> EG</label>
+                    </div>
+                    <label>Outras Numerações (separe por vírgula)</label>
+                    <input type="text" id="pNumeracao" placeholder="Ex: 38, 40, 42">
+                </div>
+
+                <div class="form-group">
+                    <label>Fotos do Produto</label>
+                    <input type="file" id="pFoto" multiple accept="image/*">
+                </div>
+
+                <div class="form-group">
+                    <label>Descrição</label>
+                    <textarea id="pDesc" rows="3" placeholder="Detalhes do seu produto..."></textarea>
+                </div>
+
+                <button id="btn-salvar" class="btn-post">PUBLICAR NA VITRINE</button>
+            </div>
+        </div>
+
+        <div id="aba-vitrine" class="secao-painel">
+            <div class="grid-vitrine" id="lista-produtos"></div>
+        </div>
+
+    </div>
+
+    <script type="module" src="js/painel-lojista.js"></script>
+    <script>
+        function forcarAbrirMontar() {
+            document.getElementById('resumo-montar-global').style.display = 'none';
+            document.getElementById('form-montar-global').style.display = 'block';
+        }
+
+        function toggleFormFields() {
+            const cat = document.getElementById('pCategoria').value;
+            const groupTipo = document.getElementById('groupTipoProduto');
+            const areaRoupa = document.getElementById('area-roupa-config');
+            
+            if(cat === 'Comida') {
+                groupTipo.style.display = 'none';
+                areaRoupa.style.display = 'none';
+            } else {
+                groupTipo.style.display = 'block';
+                toggleRoupaConfig();
+            }
+        }
+
+        function toggleRoupaConfig() {
+            const tipo = document.getElementById('pTipo').value;
+            const cat = document.getElementById('pCategoria').value;
+            const areaRoupa = document.getElementById('area-roupa-config');
+            
+            if (tipo === 'roupa' && cat === 'Geral') {
+                areaRoupa.style.display = 'block';
+            } else {
+                areaRoupa.style.display = 'none';
+            }
+        }
+
+        function toggleMontarGlobalUI() {
+            const check = document.getElementById('checkMontarGlobal');
+            const form = document.getElementById('form-montar-global');
+            const resumo = document.getElementById('resumo-montar-global');
+
+            if (check.checked) {
+                form.style.display = 'block';
+                resumo.style.display = 'none';
+            } else {
+                form.style.display = 'none';
+                resumo.style.display = 'none';
+            }
+        }
+
+        function addConfigRow(containerId, valorNome = '', valorPreco = '') {
+            const container = document.getElementById(containerId);
+            const div = document.createElement('div');
+            div.className = 'item-config';
+            div.innerHTML = `
+                <input type="text" placeholder="Nome" class="conf-nome" value="${valorNome}">
+                <input type="text" placeholder="Preço" class="conf-preco" style="width:80px" value="${valorPreco}">
+                <button onclick="this.parentElement.remove()" style="background:none; border:none; color:red; cursor:pointer;">&times;</button>
+            `;
+            container.appendChild(div);
+        }
+
+        document.getElementById('inputFotoPerfil').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const preview = document.getElementById('previewPerfil');
+                    preview.style.backgroundImage = `url(${event.target.result})`;
+                    preview.style.display = 'block';
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+    </script>
+</body>
+</html>
